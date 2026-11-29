@@ -180,3 +180,5 @@ Plugins replacing a lethal hit with a delayed death cinematic can call
 true only when last stand restores 1 HP and cancels the supplied death event, spending one charge.
 False leaves the event unchanged. Disabled SCP-181 and scripted instant kills return false.
 ReinforcementsSystem uses this optional API for O-11 and Lacuna; install matching builds of both plugins.
+
+With a compatible WarmupScpSelector, the SCP-181 gallery coin gives eligible volunteers first pick during automatic opening selection. The population gate and existing identity checks still apply.

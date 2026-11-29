@@ -320,7 +320,16 @@ namespace Scp181
             if (alive.Count <= Config.MinPlayers)
                 return;
 
-            List<Player> available = alive.Where(ReinforcementRoleBridge.CanAssign).ToList();
+            var host = OpeningDraftHost.Find();
+            List<Player> available = alive.Where(p => !p.IsHost && !p.IsNpc && ReinforcementRoleBridge.CanAssign(p)
+                && host?.IsClaimed(p) != true).ToList();
+            var eligible = available.Where(p => p.Role == RoleTypeId.ClassD || p.Role == RoleTypeId.Scientist ||
+                p.Role == RoleTypeId.Tutorial).ToArray();
+            if (host?.Select?.Invoke("scp181", eligible, TryAssign) == true) return;
+
+            // Jiahao selects after SCP-181 and only from opening Class-Ds. Leave volunteers for
+            // that draw, including when they are the last Class-D and a Scientist is still free.
+            if (host?.Reserved != null) available.RemoveAll(p => p.Role == RoleTypeId.ClassD && host.Reserved(p));
             List<Player> pool = available.Where(x => x.Role == RoleTypeId.ClassD).ToList();
             if (pool.Count == 0)
                 pool = available.Where(x => x.Role == RoleTypeId.Tutorial || x.Role == RoleTypeId.Scientist).ToList();

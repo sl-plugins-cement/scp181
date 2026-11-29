@@ -96,11 +96,12 @@ namespace Scp181.Events
         {
             yield return MEC.Timing.WaitForSeconds(1f);
             float deadline = Time.realtimeSinceStartup + 60f;
-            while (ReinforcementRoleBridge.IsSelectionPending)
+            var host = OpeningDraftHost.Find();
+            while (ReinforcementRoleBridge.IsSelectionPending || host?.IsPending == true)
             {
                 if (Time.realtimeSinceStartup >= deadline)
                 {
-                    Log.Warn("[Scp181] Reinforcements role selection was not ready within 60 seconds; skipping automatic assignment.");
+                    Log.Warn("[Scp181] Initial role selection was not ready within 60 seconds; skipping automatic assignment.");
                     yield break;
                 }
                 yield return MEC.Timing.WaitForSeconds(0.1f);
