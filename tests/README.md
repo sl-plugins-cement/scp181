@@ -86,6 +86,16 @@ Review the screenshots and clips: the two-line card centred at Y=1000 (orange, t
 the last-stand notice at Y=780 and the copy notice at Y=800 for 3 s each, the countdown at Y=800
 for 5 s, and no card after `scp181 clear`.
 
+## Fixed copy chance walkthrough
+
+`host-fixed-copy.ps1` is a one-client scenario for the metarepo host runner. It assigns SCP-181 to
+the client, reads the chance from `scp181 status` and collects fixture pickups with native input.
+With `copy-chance.config.yml` (`copy_chance: 1`) every pickup, ordinary or formerly rare (Medkit,
+SCP-500, Jailbird), must add the original and a copy; with 6 items the copy fits and with 7 only the
+original is added. With `copy-chance-zero.config.yml` (`copy_chance: 0`) no pickup is copied. Package
+Scp181.dll, HsmAdapter.dll and Scp181DamageProbe.dll as for the HSM walkthrough, with the chosen
+config as `configs/8910/Scp181/config.yml`, and run one package per config.
+
 ## Identity line and migration client checklist
 
 Use an isolated server with LabAPI only and two clients. Set `copy_chance` and `unlock_chance`
