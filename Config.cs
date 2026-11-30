@@ -103,7 +103,7 @@ namespace Scp181
         public string CassieSubtitles { get; set; } = "SCP-181 已被重新收容";
 
         [Description("Server-wide broadcast when SCP-181 dies. {name} is replaced with the killer's nickname.")]
-        public string DeathAnnounce { get; set; } = "<b>[<color=#FF9500>SCP181</color>]已被重新收容，收容者[<color=#8DEEEE>{name}</color>]</b>";
+        public string DeathAnnounce { get; set; } = "<b>[<color=#FF9500>SCP181</color>]已被重新收容，收容大神[<color=#8DEEEE>{name}</color>]</b>";
 
         [Description("Duration (seconds) of the death broadcast.")]
         public float DeathAnnounceSeconds { get; set; } = 8f;
