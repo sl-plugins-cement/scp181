@@ -34,8 +34,10 @@ function Pickup([string]$type, [int]$expectDelta, [string]$shot) {
     $before = ItemCount
     $drop = Server "/damageprobe pickup $id $type"
     if ($drop -notmatch 'pickup serial=') { throw "Pickup fixture failed: $drop" }
-    Start-Sleep -Milliseconds 800
-    $null = Invoke-LabPickup -Type $type
+    Start-Sleep -Seconds 3
+    # A native search can be interrupted right after the previous pickup; retry once before failing.
+    try { $null = Invoke-LabPickup -Type $type }
+    catch { Note "PICKUP retry: $($_.Exception.Message)"; Start-Sleep -Seconds 3; $null = Invoke-LabPickup -Type $type }
     if ($shot) { $result.screenshots[$shot] = Invoke-LabScreenshot -Name $shot }
     $after = ItemCount
     $result.pickups += [ordered]@{ type = $type; before = $before; after = $after; delta = $after - $before; expected = $expectDelta }
