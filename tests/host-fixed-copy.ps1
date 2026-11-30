@@ -29,8 +29,16 @@ function Assign([int]$playerId) {
     } while ((Get-Date) -lt $deadline)
     throw "scp181 set $playerId was not accepted: $reply"
 }
-# Drop one fixture pickup, collect it with native input and record the item delta.
-function Pickup([string]$type, [int]$expectDelta, [string]$shot) {
+function Fill([int]$target) {
+    $null = Server "/clear $id"
+    $null = WaitFor { (ItemCount) -eq 0 } 'Inventory did not clear' 10
+    for ($i = 0; $i -lt $target; $i++) { $null = Server "/give $id Coin"; Start-Sleep -Milliseconds 200 }
+    $null = WaitFor { (ItemCount) -eq $target } "Inventory did not reach $target items" 10
+}
+# Start from `base` Coins (native category limits refuse a second stack of Medkits or SCP items,
+# which copies bypass), drop one fixture pickup, collect it with native input and record the item delta.
+function Pickup([string]$type, [int]$expectDelta, [string]$shot, [int]$base = 0) {
+    Fill $base
     $before = ItemCount
     $drop = Server "/damageprobe pickup $id $type"
     if ($drop -notmatch 'pickup serial=') { throw "Pickup fixture failed: $drop" }
@@ -44,13 +52,6 @@ function Pickup([string]$type, [int]$expectDelta, [string]$shot) {
     Note "PICKUP $type $before -> $after (expected +$expectDelta)"
     if ($after - $before -ne $expectDelta) { throw "$type pickup at $before items gave +$($after - $before), expected +$expectDelta" }
 }
-function Fill([int]$target) {
-    $null = Server "/clear $id"
-    $null = WaitFor { (ItemCount) -eq 0 } 'Inventory did not clear' 10
-    for ($i = 0; $i -lt $target; $i++) { $null = Server "/give $id Coin"; Start-Sleep -Milliseconds 200 }
-    $null = WaitFor { (ItemCount) -eq $target } "Inventory did not reach $target items" 10
-}
-
 # --- Round and SCP-181 assignment ------------------------------------------------------------------
 $start = Server '/forcestart'
 if ($start -notmatch 'Forced round start') { throw "Round did not start: $start" }
@@ -66,35 +67,21 @@ $result.status = $status
 if ($status -notmatch "ID: $id\b") { throw 'scp181 status does not list the actor' }
 $full = $status -match '100(\.00)?\s?%'
 if (-not $full -and $status -notmatch '(^|[^\d.])0(\.00)?\s?%') { throw "Unexpected chance in status: $status" }
-$result.mode = if ($full) { 'chance-1' } else { 'chance-0' }
-Note "MODE $($result.mode)"
-$null = Set-LabLook -Yaw ([double](PlayerState $id).look.yaw) -Pitch -70
-Start-Sleep -Seconds 1
-$result.screenshots.status = Invoke-LabScreenshot -Name 'status-hud'
-
-if ($full) {
-    # Ordinary item: every pickup copies (a Medkit, three times, from 0 items).
-    $null = Server "/clear $id"
-    $null = WaitFor { (ItemCount) -eq 0 } 'Inventory did not clear' 10
+$result.mode = if ($full) {
+    # Ordinary item: every pickup copies (a Medkit, three times, from an empty inventory).
     Pickup 'Medkit' 2 'copy-medkit'
     Pickup 'Medkit' 2 $null
     Pickup 'Medkit' 2 $null
     # Formerly rare items copy at the same fixed chance, back to back with no decay.
-    Fill 0
     Pickup 'SCP500' 2 'copy-scp500'
     Pickup 'SCP500' 2 $null
-    Fill 0
     Pickup 'Jailbird' 2 'copy-jailbird'
     Pickup 'Jailbird' 2 $null
     # Room check: 6 items fits original + copy, 7 only the original.
-    Fill 6
-    Pickup 'Medkit' 2 'copy-fits-at-6'
-    Fill 7
-    Pickup 'Medkit' 1 'no-copy-at-7'
+    Pickup 'Medkit' 2 'copy-fits-at-6' 6
+    Pickup 'Medkit' 1 'no-copy-at-7' 7
 } else {
     # Chance 0: no ordinary or formerly rare pickup is ever copied.
-    $null = Server "/clear $id"
-    $null = WaitFor { (ItemCount) -eq 0 } 'Inventory did not clear' 10
     Pickup 'Medkit' 1 'no-copy-medkit'
     Pickup 'Medkit' 1 $null
     Pickup 'Medkit' 1 $null
