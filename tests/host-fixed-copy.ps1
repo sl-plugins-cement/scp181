@@ -32,10 +32,10 @@ function Assign([int]$playerId) {
 function Fill([int]$target) {
     $null = Server "/clear $id"
     $null = WaitFor { (ItemCount) -eq 0 } 'Inventory did not clear' 10
-    for ($i = 0; $i -lt $target; $i++) { $null = Server "/give $id Coin"; Start-Sleep -Milliseconds 200 }
+    for ($i = 0; $i -lt $target; $i++) { $null = Server "/give $id 35"; Start-Sleep -Milliseconds 200 }
     $null = WaitFor { (ItemCount) -eq $target } "Inventory did not reach $target items" 10
 }
-# Start from `base` Coins (native category limits refuse a second stack of Medkits or SCP items,
+# Start from `base` Coins (`/give` takes the numeric ItemType, Coin = 35) (native category limits refuse a second stack of Medkits or SCP items,
 # which copies bypass), drop one fixture pickup, collect it with native input and record the item delta.
 function Pickup([string]$type, [int]$expectDelta, [string]$shot, [int]$base = 0) {
     Fill $base
