@@ -20,7 +20,7 @@ namespace Scp181
 
         public override Version Version => new Version(2, 2, 0);
 
-        public override Version RequiredApiVersion => new Version(1, 1, 7);
+        public override Version RequiredApiVersion => new Version(LabApi.Features.LabApiProperties.CompiledVersion);
 
         /// <summary>Shared hint display layer; a null provider when HintServiceMeow is missing.</summary>
         internal IHintDisplayProvider Hints { get; private set; } = null!;
