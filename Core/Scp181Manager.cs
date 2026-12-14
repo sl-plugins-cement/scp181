@@ -34,67 +34,10 @@ namespace Scp181
         /// <summary>Running debuff-guard coroutines, so a re-assign cannot stack a second one.</summary>
         private static readonly Dictionary<int, CoroutineHandle> DebuffGuards = new Dictionary<int, CoroutineHandle>();
 
-        private sealed class CopyLuck
+        internal static float GetCopyChance()
         {
-            public double Spent;
-            public double RareSpent;
-            public double LastCopy;
-            public double RecoveredThrough;
-        }
-
-        private static readonly Dictionary<int, CopyLuck> SpentCopyLuck = new Dictionary<int, CopyLuck>();
-        private static double CopyClock => (double)System.Diagnostics.Stopwatch.GetTimestamp() / System.Diagnostics.Stopwatch.Frequency;
-
-        public static double GetSpentCopyLuck(Player p)
-        {
-            if (!IsScp181(p) || !SpentCopyLuck.TryGetValue(p.PlayerId, out CopyLuck luck)) return 0;
-            double now = CopyClock;
-            double delay = ValidPositive(Config.CopyLuckRecoveryDelaySeconds, 0);
-            double start = Math.Max(luck.RecoveredThrough, luck.LastCopy + delay);
-            double rate = ValidPositive(Config.CopyLuckRecoveryPerMinute, 0);
-            double recovered = Math.Max(0, now - start) * rate / 60;
-            luck.Spent = Math.Max(0, luck.Spent - recovered);
-            luck.RareSpent = Math.Max(0, luck.RareSpent - recovered);
-            luck.RecoveredThrough = now;
-            return luck.Spent;
-        }
-
-        public static double GetRareSpentCopyLuck(Player p)
-        {
-            GetSpentCopyLuck(p);
-            return IsScp181(p) && SpentCopyLuck.TryGetValue(p.PlayerId, out CopyLuck luck) ? luck.RareSpent : 0;
-        }
-
-        private static double ValidPositive(float value, double fallback)
-            => float.IsNaN(value) || float.IsInfinity(value) || value <= 0 ? fallback : value;
-
-        public static bool IsRareCopyItem(ItemType type) => Config.RareCopyItems?.Contains(type) == true;
-
-        public static double GetCopyChance(Player p, bool rare)
-        {
-            if (!IsScp181(p)) return 0;
-            double spent = GetSpentCopyLuck(p);
-            return ClampChance(Config.CopyChance) * (rare ? ClampChance(Config.RareCopyChanceMultiplier) : 1)
-                * (1 / (1 + Math.Pow(spent / ValidPositive(Config.CopyLuckHalfPoint, 8), ValidPositive(Config.CopyDecaySteepness, 4))))
-                * (rare ? Math.Pow(ClampChance(Config.RareCopyDecayPerUse), GetRareSpentCopyLuck(p)) : 1);
-        }
-
-        private static double ClampChance(float value)
-            => float.IsNaN(value) ? 0 : Math.Max(0, Math.Min(1, value));
-
-        public static void RecordSuccessfulCopy(Player p, bool rare)
-        {
-            if (!IsScp181(p)) return;
-            double spent = GetSpentCopyLuck(p);
-            double rareSpent = GetRareSpentCopyLuck(p);
-            double now = CopyClock;
-            SpentCopyLuck[p.PlayerId] = new CopyLuck
-            {
-                Spent = spent + (rare ? Math.Max(1, Config.RareCopyWeight) : 1),
-                RareSpent = rareSpent + (rare ? 1 : 0),
-                LastCopy = now,
-                RecoveredThrough = now,
-            };
+            float chance = Config.CopyChance;
+            return float.IsNaN(chance) ? 0f : Math.Max(0f, Math.Min(1f, chance));
         }
 
         private static Config Config => MainClass.Instance!.Config;
@@ -175,7 +118,6 @@ namespace Scp181
                 Active[p.PlayerId] = Scp181Team.D;
                 SurviveLeft[p.PlayerId] = Config.SurviveChances;
                 PocketEscapesLeft[p.PlayerId] = Config.PocketEscapeChances;
-                SpentCopyLuck[p.PlayerId] = new CopyLuck();
 
                 p.MaxHealth = 100;
                 p.Health = 100;
@@ -299,7 +241,6 @@ namespace Scp181
             ImmortalUntil.Remove(p.PlayerId);
             SurviveLeft.Remove(p.PlayerId);
             PocketEscapesLeft.Remove(p.PlayerId);
-            SpentCopyLuck.Remove(p.PlayerId);
 
             Scp181Hints.RemoveRoleIntro(p);
             Scp181Hints.ClearTransient(p);
@@ -322,7 +263,16 @@ namespace Scp181
             if (alive.Count <= Config.MinPlayers)
                 return;
 
-            List<Player> available = alive.Where(ReinforcementRoleBridge.CanAssign).ToList();
+            var host = OpeningDraftHost.Find();
+            List<Player> available = alive.Where(p => !p.IsHost && !p.IsNpc && ReinforcementRoleBridge.CanAssign(p)
+                && host?.IsClaimed(p) != true).ToList();
+            var eligible = available.Where(p => p.Role == RoleTypeId.ClassD || p.Role == RoleTypeId.Scientist ||
+                p.Role == RoleTypeId.Tutorial).ToArray();
+            if (host?.Select?.Invoke("scp181", eligible, TryAssign) == true) return;
+
+            // Jiahao selects after SCP-181 and only from opening Class-Ds. Leave volunteers for
+            // that draw, including when they are the last Class-D and a Scientist is still free.
+            if (host?.Reserved != null) available.RemoveAll(p => p.Role == RoleTypeId.ClassD && host.Reserved(p));
             List<Player> pool = available.Where(x => x.Role == RoleTypeId.ClassD).ToList();
             if (pool.Count == 0)
                 pool = available.Where(x => x.Role == RoleTypeId.Tutorial || x.Role == RoleTypeId.Scientist).ToList();
@@ -359,7 +309,6 @@ namespace Scp181
                 ImmortalUntil.Remove(id);
                 SurviveLeft.Remove(id);
                 PocketEscapesLeft.Remove(id);
-                SpentCopyLuck.Remove(id);
             }
 
             Scp181Identity.Clear();
@@ -368,7 +317,6 @@ namespace Scp181
             ImmortalUntil.Clear();
             SurviveLeft.Clear();
             PocketEscapesLeft.Clear();
-            SpentCopyLuck.Clear();
 
             foreach (CoroutineHandle guard in DebuffGuards.Values)
                 Timing.KillCoroutines(guard);
