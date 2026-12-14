@@ -20,50 +20,8 @@ namespace Scp181
         public int MinPlayers { get; set; } = 5;
 
         // ---- Passive chances ----
-        [Description("Chance (0-1) that picking an item up also duplicates it.")]
+        [Description("Fixed chance (0-1) to duplicate an item after a successful pickup.")]
         public float CopyChance { get; set; } = 0.1f;
-
-        [Description("Spent luck at half odds; invalid values use 8.")]
-        public float CopyLuckHalfPoint { get; set; } = 8f;
-
-        [Description("Decay exponent; invalid values use 4.")]
-        public float CopyDecaySteepness { get; set; } = 4f;
-
-        [Description("Luck recovered per minute after the delay; nonpositive values disable recovery.")]
-        public float CopyLuckRecoveryPerMinute { get; set; } = 2f;
-
-        [Description("Recovery delay since the latest successful copy, in seconds.")]
-        public float CopyLuckRecoveryDelaySeconds { get; set; } = 30f;
-
-        [Description("Additional chance multiplier per successful rare copy (0-1).")]
-        public float RareCopyDecayPerUse { get; set; } = 0.7f;
-
-        [Description("Additional rare-item chance multiplier (0-1).")]
-        public float RareCopyChanceMultiplier { get; set; } = 0.5f;
-
-        [Description("Luck spent per successful rare copy (minimum 1).")]
-        public int RareCopyWeight { get; set; } = 3;
-
-        [Description("High-value weapons, access cards and SCP consumables using rare odds and cost.")]
-        public List<ItemType> RareCopyItems { get; set; } = new List<ItemType>
-        {
-            ItemType.Jailbird,
-            ItemType.MicroHID,
-            ItemType.ParticleDisruptor,
-            ItemType.GunSCP127,
-            ItemType.GunFRMG0,
-            ItemType.KeycardO5,
-            ItemType.SCP500,
-            ItemType.SCP207,
-            ItemType.AntiSCP207,
-            ItemType.SCP268,
-            ItemType.SCP1853,
-            ItemType.SCP2176,
-            ItemType.SCP244a,
-            ItemType.SCP244b,
-            ItemType.SCP1344,
-            ItemType.SCP018,
-        };
 
         [Description("Chance (0-1) that an incoming attack is negated outright.")]
         public float DodgeChance { get; set; } = 0.05f;
@@ -146,7 +104,7 @@ namespace Scp181
         public string CassieSubtitles { get; set; } = "SCP-181 已被重新收容";
 
         [Description("Server-wide broadcast when SCP-181 dies. {name} is replaced with the killer's nickname.")]
-        public string DeathAnnounce { get; set; } = "<b>[<color=#FF9500>SCP181</color>]已被重新收容，收容者[<color=#8DEEEE>{name}</color>]</b>";
+        public string DeathAnnounce { get; set; } = "<b>[<color=#FF9500>SCP181</color>]已被重新收容，收容大神[<color=#8DEEEE>{name}</color>]</b>";
 
         [Description("Duration (seconds) of the death broadcast.")]
         public float DeathAnnounceSeconds { get; set; } = 8f;

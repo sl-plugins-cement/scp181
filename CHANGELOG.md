@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Restore a fixed duplication chance for all item pickups, using the existing `copy_chance` setting (10% by default).
+- The default recontainment announcement calls the recontaining player 收容大神, matching production.
+
 ## 2.2.0
 
 - Duplication consumes shared per-assignment luck, with lower odds and greater cost for configurable rare items.

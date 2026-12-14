@@ -12,6 +12,8 @@ namespace Scp181
 
         private Scp181Events? events;
 
+        public string? WarmupCoinId => Instance == this && Config.AutoSelectOnRoundStart ? "scp181" : null;
+
         public override string Name => "Scp181";
 
         public override string Author => "ArcaneStrike";
