@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CustomPlayerEffects;
 using LabApi.Features.Enums;
+using LabApi.Loader;
 using PlayerStatsSystem;
 using LabApi.Features.Wrappers;
 using Log = LabApi.Features.Console.Logger;
@@ -418,8 +419,19 @@ namespace Scp181.Events
 
             try
             {
-                if (ev.Player.AddItem(ev.Item.Type) != null)
-                    Scp181Hints.ShowCopyMsg(ev.Player);
+                Item? copy = ev.Player.AddItem(ev.Item.Type);
+                if (copy == null)
+                    return;
+
+                // The optional LivingArmor plugin upgrades every SCP-127 by default.
+                // Pass the new serial only, never the pickup that triggered the roll.
+                if (copy.Type == ItemType.GunSCP127)
+                {
+                    var armor = PluginLoader.EnabledPlugins.FirstOrDefault(plugin => plugin.Name == "LivingArmor");
+                    armor?.GetType().GetMethod("MarkNativeCopy", new[] { typeof(ushort) })
+                        ?.Invoke(armor, new object[] { copy.Serial });
+                }
+                Scp181Hints.ShowCopyMsg(ev.Player);
             }
             catch (Exception ex)
             {
