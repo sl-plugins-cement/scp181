@@ -155,8 +155,6 @@ reference assemblies.
 HintServiceMeow is optional and must be a LabAPI-compatible build; the identity line and passives
 work without it. HUD hints follow the fallback option described above.
 
-See `tests/README.md` for offline regression checks and the in-game checklist.
-
 ## Death cinematic integration
 
 Plugins replacing a lethal hit with a delayed death cinematic can call
