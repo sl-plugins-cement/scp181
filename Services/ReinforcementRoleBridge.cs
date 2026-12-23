@@ -32,15 +32,6 @@ internal static class ReinforcementRoleBridge
         return true;
     }
 
-    public static bool IsSelectionPending
-    {
-        get
-        {
-            try { return Resolve() && _isPending!(); }
-            catch (Exception ex) { LogFailure(ex); return true; }
-        }
-    }
-
     public static bool CanAssign(Player player)
     {
         try

@@ -23,7 +23,6 @@ namespace Scp181.Events
 {
     public class Scp181Events
     {
-        private MEC.CoroutineHandle _selection;
         /// <summary>Inventory slots the game allows. A copy may only be granted below this.</summary>
         private const int InventoryCapacity = 8;
 
@@ -53,6 +52,7 @@ namespace Scp181.Events
 
         public void RegisterEvents()
         {
+            ServerHandler.WaitingForPlayers += Scp181Manager.RoundStart.Make;
             ServerHandler.RoundStarted += OnRoundStarted;
             ServerHandler.RoundEnded += OnRoundEnded;
             ServerHandler.RoundRestarted += OnRestartingRound;
@@ -69,8 +69,9 @@ namespace Scp181.Events
 
         public void UnregisterEvents()
         {
-            CancelSelection();
+            Scp181Manager.RoundStart.Withdraw();
             ResetFlags();
+            ServerHandler.WaitingForPlayers -= Scp181Manager.RoundStart.Make;
             ServerHandler.RoundStarted -= OnRoundStarted;
             ServerHandler.RoundEnded -= OnRoundEnded;
             ServerHandler.RoundRestarted -= OnRestartingRound;
@@ -87,46 +88,16 @@ namespace Scp181.Events
 
         // ================= Round lifecycle =================
 
-        private void OnRoundStarted()
-        {
-            CancelSelection();
-            ResetFlags();
-            _selection = MEC.Timing.RunCoroutine(SelectAfterInitialRoles());
-        }
-
-        private IEnumerator<float> SelectAfterInitialRoles()
-        {
-            yield return MEC.Timing.WaitForSeconds(1f);
-            float deadline = Time.realtimeSinceStartup + 60f;
-            var host = OpeningDraftHost.Find();
-            while (ReinforcementRoleBridge.IsSelectionPending || host?.IsPending == true)
-            {
-                if (Time.realtimeSinceStartup >= deadline)
-                {
-                    Log.Warn("[Scp181] Initial role selection was not ready within 60 seconds; skipping automatic assignment.");
-                    yield break;
-                }
-                yield return MEC.Timing.WaitForSeconds(0.1f);
-            }
-            try { Scp181Manager.TrySelectRoundStart(); }
-            catch (Exception ex) { Log.Error($"[Scp181] Round-start selection failed: {ex.Message}"); }
-        }
-
-        private void CancelSelection()
-        {
-            MEC.Timing.KillCoroutines(_selection);
-        }
+        private void OnRoundStarted() => ResetFlags();
 
         private void OnRoundEnded(RoundEndedEventArgs ev)
         {
-            CancelSelection();
             Scp181Manager.Clear();
             ResetFlags();
         }
 
         private void OnRestartingRound()
         {
-            CancelSelection();
             Scp181Manager.Clear();
             ResetFlags();
         }

@@ -13,8 +13,9 @@ In-game text is Chinese by design; everything else in this repository is English
 
 ### Selection
 
-- At round start, when more than `MinPlayers` players are alive, one is picked: Class-D first,
-  otherwise Tutorial/Scientist. SCPs, MTF and Chaos are never eligible.
+- ReinforcementsSystem picks SCP-181 as one of the round's special humans, when more than `MinPlayers` players
+  are alive: Class-D first, otherwise Tutorial/Scientist. SCPs, MTF and Chaos are never eligible. Without
+  ReinforcementsSystem only staff can assign the role.
 - `scp181 set <name/id>` assigns the role manually. The command requires the RA
   **PlayersManagement** permission. Assigning another player does not remove existing SCP-181s.
 - Multiple SCP-181 players can coexist, each with independent survival charges, effects and identity lines.
@@ -23,13 +24,10 @@ In-game text is Chinese by design; everything else in this repository is English
 - A player who is not already Class-D is respawned as Class-D. A Class-D target keeps their
   position and inventory.
 
-When ReinforcementsSystem is installed, automatic selection waits for its initial manager and
-spy ownership passes to finish (up to 60 seconds). Both automatic selection and `scp181 set`
-exclude players it tracks as Facility Manager, GOC spy, or reinforcement members. Rejected manual
-assignments preserve existing SCP-181 players. Install a ReinforcementsSystem build exposing
-`IsTrackedRole(LabApi.Features.Wrappers.Player)` and `IsInitialRoleSelectionPending`; a missing or
-failing API blocks assignment with a server error. Without ReinforcementsSystem, selection works
-standalone. This check does not prevent another plugin assigning a new role to SCP-181 later.
+`scp181 set` excludes players whom ReinforcementsSystem tracks as Facility Manager, GOC spy, or reinforcement
+members. Rejected assignments preserve existing SCP-181 players. A ReinforcementsSystem build that doesn't expose
+`IsTrackedRole(LabApi.Features.Wrappers.Player)` and `IsInitialRoleSelectionPending` blocks assignment with a server
+error. This check does not prevent another plugin assigning a new role to SCP-181 later.
 
 ### Orange identity line
 

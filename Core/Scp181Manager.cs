@@ -245,46 +245,23 @@ namespace Scp181
             Scp181Hints.RemoveRoleIntro(p);
             Scp181Hints.ClearTransient(p);
 
+            if (wasActive && !p.IsDestroyed)
+                RoundStart.End(p);
+
             // A living ex-SCP-181 would otherwise keep a permanent damage reduction buff.
             if (wasActive && !p.IsDestroyed && p.IsAlive)
                 RemoveReductionEffects(p);
         }
 
-        /// <summary>
-        /// Round-start pick: Class-D first, then Tutorial/Scientist. SCPs, MTF and Chaos are never
-        /// eligible because turning them into SCP-181 would force a Class-D respawn.
-        /// </summary>
-        public static void TrySelectRoundStart()
-        {
-            if (!Config.AutoSelectOnRoundStart || Active.Count != 0)
-                return;
-
-            List<Player> alive = Player.List.Where(x => !x.IsDestroyed && x.IsAlive).ToList();
-            if (alive.Count <= Config.MinPlayers)
-                return;
-
-            var host = OpeningDraftHost.Find();
-            List<Player> available = alive.Where(p => !p.IsHost && !p.IsNpc && ReinforcementRoleBridge.CanAssign(p)
-                && host?.IsClaimed(p) != true).ToList();
-            var eligible = available.Where(p => p.Role == RoleTypeId.ClassD || p.Role == RoleTypeId.Scientist ||
-                p.Role == RoleTypeId.Tutorial).ToArray();
-            if (host?.Select?.Invoke("scp181", eligible, TryAssign) == true) return;
-
-            // Jiahao selects after SCP-181 and only from opening Class-Ds. Leave volunteers for
-            // that draw, including when they are the last Class-D and a Scientist is still free.
-            if (host?.Reserved != null) available.RemoveAll(p => p.Role == RoleTypeId.ClassD && host.Reserved(p));
-            List<Player> pool = available.Where(x => x.Role == RoleTypeId.ClassD).ToList();
-            if (pool.Count == 0)
-                pool = available.Where(x => x.Role == RoleTypeId.Tutorial || x.Role == RoleTypeId.Scientist).ToList();
-
-            if (pool.Count == 0)
-            {
-                Log.Info("[Scp181] No unclaimed eligible Class-D/Tutorial/Scientist at round start; no SCP-181 this round.");
-                return;
-            }
-
-            Assign(pool[UnityEngine.Random.Range(0, pool.Count)]);
-        }
+        /// <summary>For the round start: a Class-D if there is one, otherwise a Tutorial or Scientist. Turning anyone else
+        /// into SCP-181 would force a Class-D respawn.</summary>
+        internal static readonly RoundStartOffer RoundStart = new RoundStartOffer("scp181",
+            _ => Config.AutoSelectOnRoundStart && Active.Count == 0 &&
+                 Player.List.Count(p => !p.IsDestroyed && p.IsAlive) > Config.MinPlayers,
+            p => !p.IsHost && !p.IsNpc && p.IsAlive && ReinforcementRoleBridge.CanAssign(p) &&
+                 p.Role is RoleTypeId.ClassD or RoleTypeId.Scientist or RoleTypeId.Tutorial,
+            TryAssign,
+            p => p.Role == RoleTypeId.ClassD ? 1_000_000 : 1);
 
         /// <summary>Clears every SCP-181 identity and all attached state.</summary>
         public static void Clear()

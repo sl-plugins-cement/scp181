@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- ReinforcementsSystem picks SCP-181 at round start, together with the other special roles. This plugin no longer picks one itself.
 - Restore a fixed duplication chance for all item pickups, using the existing `copy_chance` setting (10% by default).
 - The default recontainment announcement calls the recontaining player 收容大神, matching production.
 
